@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Exchange API</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: sans-serif; background: #f4f4f4; color: #222; padding: 2rem; }
+    h1 { margin-bottom: 1.5rem; font-size: 1.4rem; }
+    .card { background: white; border-radius: 8px; padding: 1.5rem; margin-bottom: 1.5rem; box-shadow: 0 1px 4px rgba(0,0,0,0.1); }
+    h2 { font-size: 1rem; margin-bottom: 1rem; color: #444; }
+    .row { display: flex; gap: 0.75rem; align-items: flex-end; flex-wrap: wrap; margin-bottom: 0.75rem; }
+    label { font-size: 0.8rem; color: #666; display: block; margin-bottom: 0.25rem; }
+    select, input { padding: 0.4rem 0.6rem; border: 1px solid #ccc; border-radius: 4px; font-size: 0.9rem; }
+    button { padding: 0.45rem 1.2rem; background: #2563eb; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 0.9rem; }
+    button:hover { background: #1d4ed8; }
+    pre { background: #f8f8f8; border: 1px solid #e0e0e0; border-radius: 4px; padding: 0.75rem; font-size: 0.82rem; white-space: pre-wrap; margin-top: 0.75rem; min-height: 2rem; }
+    .error { color: #dc2626; }
+  </style>
+</head>
+<body>
+  <h1>Currency Exchange API</h1>
+
+  <!-- Single conversion -->
+  <div class="card">
+    <h2>POST /api/v1/exchange/convert — Single Conversion</h2>
+    <div class="row">
+      <div><label>From</label><select id="sc-from"></select></div>
+      <div><label>To</label><select id="sc-to"></select></div>
+      <div><label>Amount</label><input id="sc-amount" type="number" value="100" min="0.01" step="any" style="width:100px"></div>
+      <button onclick="singleConvert()">Convert</button>
+    </div>
+    <pre id="sc-result"></pre>
+  </div>
+
+  <!-- All conversions -->
+  <div class="card">
+    <h2>GET /api/v1/exchange/conversions — Conversion History</h2>
+    <button onclick="getAllConversions()">Fetch</button>
+    <pre id="ac-result"></pre>
+  </div>
+
+<script>
+  const BASE = '/api';
+  const CURRENCIES = ['EUR','USD','JPY','BGN','CZK','DKK','GBP','HUF','PLN','RON','SEK','CHF',
+    'ISK','NOK','HRK','RUB','TRY','AUD','BRL','CAD','CNY','HKD','IDR','ILS','INR','KRW',
+    'MXN','MYR','NZD','PHP','SGD','THB','ZAR'];
+
+  function populateSelect(id, defaultVal) {
+    const el = document.getElementById(id);
+    CURRENCIES.forEach(c => {
+      const o = document.createElement('option');
+      o.value = o.textContent = c;
+      if (c === defaultVal) o.selected = true;
+      el.appendChild(o);
+    });
+  }
+
+  populateSelect('sc-from', 'EUR');
+  populateSelect('sc-to', 'USD');
+  populateSelect('bc-from', 'EUR');
+  populateSelect('bc-targets', 'USD');
+  populateSelect('hr-from', 'EUR');
+  populateSelect('hr-targets', 'USD');
+
+  document.getElementById('hr-date').value = new Date().toISOString().slice(0, 10);
+
+  function show(id, data, isError) {
+    const el = document.getElementById(id);
+    el.className = isError ? 'error' : '';
+    el.textContent = typeof data === 'string' ? data : JSON.stringify(data, null, 2);
+  }
+
+  async function call(method, path, body) {
+    const opts = { method, headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' } };
+    if (body) opts.body = JSON.stringify(body);
+    const res = await fetch(BASE + path, opts);
+    const text = await res.text();
+    try { return { ok: res.ok, data: JSON.parse(text) }; }
+    catch { return { ok: res.ok, data: text }; }
+  }
+
+  async function singleConvert() {
+    const body = { from: document.getElementById('sc-from').value, to: document.getElementById('sc-to').value, amount: +document.getElementById('sc-amount').value };
+    const { ok, data } = await call('POST', '/v1/exchange/convert', body);
+    show('sc-result', data, !ok);
+  }
+
+  async function getAllConversions() {
+    const { ok, data } = await call('GET', '/v1/exchange/conversions');
+    show('ac-result', data, !ok);
+  }
+
+  async function bulkConvert() {
+    const from = document.getElementById('bc-from').value;
+    const amount = document.getElementById('bc-amount').value;
+    const targets = [...document.getElementById('bc-targets').selectedOptions].map(o => o.value).join(',');
+    const { ok, data } = await call('GET', `/v1/exchange/convert/bulk?from=${from}&amount=${amount}&targets=${targets}`);
+    show('bc-result', data, !ok);
+  }
+
+  async function historicalRates() {
+    const from = document.getElementById('hr-from').value;
+    const amount = document.getElementById('hr-amount').value;
+    const targets = [...document.getElementById('hr-targets').selectedOptions].map(o => o.value).join(',');
+    const date = document.getElementById('hr-date').value;
+    const { ok, data } = await call('GET', `/v1/exchange/historical?from=${from}&amount=${amount}&targets=${targets}&date=${date}`);
+    show('hr-result', data, !ok);
+  }
+</script>
+</body>
+</html>
