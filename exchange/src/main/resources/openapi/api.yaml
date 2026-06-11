@@ -83,6 +83,33 @@ paths:
         '500':
           $ref: '#/components/responses/InternalServerError'
 
+  /api/v1/exchange/conversions:
+    get:
+      tags:
+        - Exchange
+      summary: Retrieve all currency conversion requests
+      operationId: getAllConversions
+      responses:
+        '200':
+          description: List of all persisted conversion records
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConversionHistoryResponse'
+              examples:
+                success:
+                  value:
+                    conversions:
+                      - date: '2026-06-10'
+                        from:
+                          currency: EUR
+                          amount: 100.00
+                        to:
+                          currency: USD
+                          amount: 102.00
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
   /api/v1/exchange/historical:
     get:
       tags:
@@ -304,6 +331,32 @@ components:
           example: '2026-05-01'
         exchangeRateResponse:
           $ref: '#/components/schemas/ExchangeRateResponse'
+
+    ConversionRecord:
+      type: object
+      required:
+        - date
+        - from
+        - to
+      properties:
+        date:
+          type: string
+          format: date
+          example: '2026-06-10'
+        from:
+          $ref: '#/components/schemas/ConvertedAmount'
+        to:
+          $ref: '#/components/schemas/ConvertedAmount'
+
+    ConversionHistoryResponse:
+      type: object
+      required:
+        - conversions
+      properties:
+        conversions:
+          type: array
+          items:
+            $ref: '#/components/schemas/ConversionRecord'
 
     ErrorResponse:
       type: object
