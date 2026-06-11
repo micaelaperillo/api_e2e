@@ -27,3 +27,8 @@ out/
 
 # MacOS
 .DS_Store
+
+**/target/
+
+# Local secrets
+**/local-config.yml
