@@ -1,6 +1,8 @@
 spring:
   application:
     name: Exchange
+  config:
+    import: "optional:configserver:"
 logging:
   level:
     root: INFO
